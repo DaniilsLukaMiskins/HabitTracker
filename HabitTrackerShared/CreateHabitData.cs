@@ -13,5 +13,8 @@ namespace HabitTrackerShared
         public string? Description { get; set; }
 
         public string Frequency { get; set; } = "Diena";
+
+        // Izvēlētās nedēļas dienas ieraduma izpildei.
+        public DayOfWeek[]? ScheduledDays { get; set; }
     }
 }

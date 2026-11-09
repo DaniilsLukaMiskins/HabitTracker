@@ -11,6 +11,9 @@ namespace HabitTrackerShared
         public string Name { get; set; } = string.Empty;
         public string? Description { get; set; }
         public string Frequency { get; set; } = string.Empty;
+
+        // Izvēlētās nedēļas dienas ieraduma izpildei.
+        public DayOfWeek[]? ScheduledDays { get; set; }
         public bool isArchived { get; set; }
     }
 }

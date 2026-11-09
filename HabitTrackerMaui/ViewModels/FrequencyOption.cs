@@ -15,8 +15,9 @@ public sealed class FrequencyOption
         Title = GetTitle(value);
     }
 
-    // Atkārtošanās biežuma nosaukums attēlošanai.
-    public static string GetTitle(HabitFrequency frequency)
+    // Attēlo biežumu un, ja pieejams, konkrētās nedēļas dienas.
+    public static string GetTitle(HabitFrequency frequency,
+        IEnumerable<DayOfWeek>? scheduledDays = null)
     {
         switch (frequency)
         {
@@ -26,6 +27,10 @@ public sealed class FrequencyOption
             case HabitFrequency.Gads: return "Katru gadu";
             case HabitFrequency.DarbaDienas: return "Darba dienās";
             case HabitFrequency.Brivdienas: return "Brīvdienās";
+            case HabitFrequency.NedelasDienas:
+                return scheduledDays is null
+                    ? "Noteiktās nedēļas dienās"
+                    : string.Join(", ", scheduledDays.Select(WeekdayOption.GetTitle));
             default: return "Nezināms biežums";
         }
     }

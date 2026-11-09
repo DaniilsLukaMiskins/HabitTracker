@@ -14,6 +14,7 @@ namespace HabitTrackerDomain
         Menesis,
         Gads,
         DarbaDienas,
-        Brivdienas
+        Brivdienas,
+        NedelasDienas
     }
 }

@@ -74,4 +74,8 @@
 		<ProjectReference Include="..\HabitTrackerInfrastructure\HabitTrackerInfrastructure.csproj" />
 	</ItemGroup>
 
+	<ItemGroup>
+	  <ProjectReference Include="..\HabitTrackerShared\HabitTrackerShared.csproj" />
+	</ItemGroup>
+
 </Project>

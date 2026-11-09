@@ -30,6 +30,21 @@
             <Picker Title="Izvēlieties biežumu" ItemsSource="{Binding Frequencies}"
                     ItemDisplayBinding="{Binding Title, x:DataType=vm:FrequencyOption}"
                     SelectedItem="{Binding SelectedFrequency, Mode=TwoWay}" />
+            <!-- Nedēļas dienu izvēle tiek rādīta atbilstošajam biežumam. -->
+            <VerticalStackLayout IsVisible="{Binding ShowWeekdays}" Spacing="4">
+                <Label Text="Izvēlieties nedēļas dienas" FontAttributes="Bold" />
+
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Weekdays}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:WeekdayOption">
+                            <HorizontalStackLayout Spacing="8">
+                                <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" />
+                                <Label Text="{Binding Title}" VerticalOptions="Center" />
+                            </HorizontalStackLayout>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
             <Button Text="Saglabāt" Command="{Binding SaveCommand}" IsEnabled="{Binding CanSave}" />
             <Button Text="Atcelt" Command="{Binding CancelCommand}" />
         </VerticalStackLayout>

@@ -1,4 +1,5 @@
 using HabitTrackerDomain;
+using HabitTrackerShared;
 
 namespace HabitTrackerMaui.ViewModels;
 
@@ -10,11 +11,17 @@ public sealed class HabitListItem
     public string FrequencyText { get; }
     public string TodayStatus { get; }
 
-    public HabitListItem(Habit habit, DateOnly today)
+    // Sagatavo no API saņemtos datus attēlošanai sarakstā.
+    public HabitListItem(HabitData habit, DateOnly today)
     {
         ID = habit.ID;
         Name = habit.Name;
-        FrequencyText = FrequencyOption.GetTitle(habit.Frequency);
-        TodayStatus = habit.IsCompletedOn(today) ? "Šodien izpildīts" : "Šodien vēl nav izpildīts";
+        FrequencyText = Enum.TryParse<HabitFrequency>(habit.Frequency, out var frequency)
+            ? FrequencyOption.GetTitle(frequency, habit.ScheduledDays)
+            : "Nezināms biežums";
+
+        TodayStatus = habit.Completions.Any(completion => completion.Date == today)
+            ? "Šodien izpildīts"
+            : "Šodien vēl nav izpildīts";
     }
 }

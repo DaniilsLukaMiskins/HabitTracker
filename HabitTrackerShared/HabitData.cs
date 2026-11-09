@@ -16,8 +16,13 @@ namespace HabitTrackerShared
         public string? Description { get; set; }
         public bool isArchived { get; set; }
         public string Frequency { get; set; } = string.Empty;
+
+        // Izvēlētās nedēļas dienas ieraduma izpildei.
+        public DayOfWeek[]? ScheduledDays { get; set; }
         public DateTime CreatedTime { get; set; }
         public DateTime UpdatedTime { get; set; }
+
+        public List<HabitCompletionData> Completions { get; set; } = new(); // Ieraduma izpildes ieraksti, kurus API nosūta klientam.
 
     }
 }

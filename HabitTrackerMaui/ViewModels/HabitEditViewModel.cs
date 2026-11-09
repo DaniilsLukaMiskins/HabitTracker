@@ -1,14 +1,15 @@
-using System.Security.Cryptography;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using HabitTrackerDomain;
+using HabitTrackerMaui.Services;
+using HabitTrackerShared;
 
-//koda validacijai un kļudu labošanai bija iazmantots ChatGPT-6 Astra
-//https://learn.microsoft.com/en-us saite bija izmantota metožu atrašanai
 namespace HabitTrackerMaui.ViewModels;
 
+// Koda izstrādē tika izmantots ChatGPT.
 public partial class HabitEditViewModel : BaseViewModel, IQueryAttributable
 {
+    private readonly HabitApiClient _apiClient;
     private string? _habitID;
     private bool _formLoaded;
 
@@ -22,24 +23,42 @@ public partial class HabitEditViewModel : BaseViewModel, IQueryAttributable
     private string? description;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowWeekdays))]
     private FrequencyOption? selectedFrequency;
 
     [ObservableProperty]
     private bool canSave;
 
-    public List<FrequencyOption> Frequencies { get; } = new List<FrequencyOption>();
+    public List<FrequencyOption> Frequencies { get; } = new();
 
-    public HabitEditViewModel(IHabitRepository repository) : base(repository)
+    // Dienas formā attēlo no pirmdienas līdz svētdienai.
+    public List<WeekdayOption> Weekdays { get; } = new()
     {
+        new(DayOfWeek.Monday),
+        new(DayOfWeek.Tuesday),
+        new(DayOfWeek.Wednesday),
+        new(DayOfWeek.Thursday),
+        new(DayOfWeek.Friday),
+        new(DayOfWeek.Saturday),
+        new(DayOfWeek.Sunday)
+    };
+
+    public bool ShowWeekdays => SelectedFrequency?.Value == HabitFrequency.NedelasDienas;
+
+    public HabitEditViewModel(IHabitRepository repository, HabitApiClient apiClient)
+        : base(repository)
+    {
+        _apiClient = apiClient;
         Title = "Jauns ieradums";
-        Name = string.Empty;
+
         // Sagatavo atkārtošanās biežuma izvēles.
         foreach (HabitFrequency frequency in Enum.GetValues<HabitFrequency>())
             Frequencies.Add(new FrequencyOption(frequency));
+
         SelectedFrequency = Frequencies[0];
     }
 
-    // Saņem rediģējamā ieraduma ID.
+    // Saņem rediģējamā ieraduma ID no detaļu ekrāna.
     public void ApplyQueryAttributes(IDictionary<string, object> query)
     {
         if (query.TryGetValue("HabitID", out object? value) && value is string id)
@@ -51,80 +70,130 @@ public partial class HabitEditViewModel : BaseViewModel, IQueryAttributable
 
     public override Task RefreshAsync() => LoadAsync();
 
+    // Rediģējot ielādē esošās vērtības no servera.
     [RelayCommand]
     private async Task LoadAsync()
     {
-        // Atgriešanās no fona nedrīkst izdzēst vēl nesaglabātos formas laukus.
+        // Atgriežoties lietotnē, saglabā vēl neiesniegtās formas vērtības.
         if (_formLoaded || !BeginOperation()) return;
+
         try
         {
             if (_habitID != null)
             {
-                Habit habit = await GetCurrentUserHabitAsync(_habitID);
+                HabitData habit = await _apiClient.GetHabitAsync(_habitID);
+
                 if (habit.isArchived)
                     throw new InvalidOperationException("Arhivētu ieradumu nevar rediģēt.");
+
+                var frequency = Frequencies.Find(option =>
+                    option.Value.ToString() == habit.Frequency);
+
+                if (frequency is null)
+                    throw new InvalidOperationException("Serveris atgrieza nederīgu ieraduma biežumu.");
+
                 Name = habit.Name;
                 Description = habit.Description;
-                foreach (FrequencyOption option in Frequencies)
+                SelectedFrequency = frequency;
+                // Atjauno saglabāto dienu izvēli rediģēšanas formā.
+                foreach (WeekdayOption weekday in Weekdays)
                 {
-                    if (option.Value == habit.Frequency)
-                    {
-                        SelectedFrequency = option;
-                        break;
-                    }
+                    weekday.IsSelected = habit.ScheduledDays?.Contains(weekday.Day) == true;
                 }
             }
-            else
-            {
-                // Arī jaunu ieradumu drīkst saglabāt tikai pēc sekmīgas faila ielādes.
-                await Repository.GetAllAsync();
-            }
+
             _formLoaded = true;
             CanSave = true;
         }
-        catch (Exception exception) { ShowError(exception); }
-        finally { IsBusy = false; }
+        catch (Exception exception)
+        {
+            ShowError(exception);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
-    // Saglabā jaunu ieradumu vai esošā ieraduma izmaiņas.
+    // Nosūta formas datus uz serveri un pēc saglabāšanas atgriežas iepriekšējā ekrānā.
     [RelayCommand]
     private async Task SaveAsync()
     {
         if (!CanSave || !BeginOperation()) return;
+
         try
         {
-            if (SelectedFrequency == null)
+            if (SelectedFrequency is not FrequencyOption frequency)
                 throw new ArgumentException("Izvēlieties atkārtošanās biežumu.");
-            Habit habit;
-            if (_habitID == null)
+
+            // Nosūta izvēlētās dienas tikai nedēļas dienu režīmā.
+            DayOfWeek[]? scheduledDays = null;
+
+            if (frequency.Value == HabitFrequency.NedelasDienas)
             {
-                habit = new Habit(RandomNumberGenerator.GetHexString(32), CurrentUserID,
-                    Name, Description, SelectedFrequency.Value);
+                scheduledDays = Weekdays
+                    .Where(weekday => weekday.IsSelected)
+                    .Select(weekday => weekday.Day)
+                    .ToArray();
+
+                if (scheduledDays.Length == 0)
+                    throw new ArgumentException("Izvēlieties vismaz vienu nedēļas dienu.");
+            }
+
+            HabitData savedHabit;
+
+            if (_habitID is null)
+            {
+                savedHabit = await _apiClient.CreateAsync(new CreateHabitData
+                {
+                    Name = Name,
+                    Description = Description,
+                    Frequency = frequency.Value.ToString(),
+                    ScheduledDays = scheduledDays
+                });
             }
             else
             {
-                habit = await GetCurrentUserHabitAsync(_habitID);
-                if (habit.isArchived)
-                    throw new InvalidOperationException("Arhivētu ieradumu nevar rediģēt.");
-                habit.Update(Name, Description, SelectedFrequency.Value);
+                savedHabit = await _apiClient.UpdateAsync(_habitID, new UpdateHabitData
+                {
+                    Name = Name,
+                    Description = Description,
+                    Frequency = frequency.Value.ToString(),
+                    ScheduledDays = scheduledDays
+                });
             }
-            await Repository.SaveAsync(habit);
-            // Ja navigācija neizdodas, atkārtota poga neveidos otru ieradumu.
-            _habitID = habit.ID;
+
+            // Ja navigācija neizdodas, atkārtota saglabāšana labos jau izveidoto ieradumu.
+            _habitID = savedHabit.ID;
             await Shell.Current.GoToAsync("..");
         }
-        catch (Exception exception) { ShowError(exception); }
-        finally { IsBusy = false; }
+        catch (Exception exception)
+        {
+            ShowError(exception);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
-    // Atgriežas iepriekšējā lapā bez saglabāšanas.
+    // Atgriežas iepriekšējā ekrānā bez saglabāšanas.
     [RelayCommand]
     private async Task CancelAsync()
     {
         if (!BeginOperation()) return;
-        try { await Shell.Current.GoToAsync(".."); }
-        catch (Exception exception) { ShowError(exception); }
-        finally { IsBusy = false; }
+
+        try
+        {
+            await Shell.Current.GoToAsync("..");
+        }
+        catch (Exception exception)
+        {
+            ShowError(exception);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 }
-

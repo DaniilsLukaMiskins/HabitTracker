@@ -11,6 +11,8 @@ internal sealed class HabitFileData
     public required string Name { get; set; }
     public required string? Description { get; set; }
     public required HabitFrequency Frequency { get; set; }
+    // Saglabātās nedēļas dienas. Vecākos failos šī lauka var nebūt.
+    public DayOfWeek[]? ScheduledDays { get; set; }
     public required DateTime CreatedTime { get; set; }
     public required DateTime UpdatedTime { get; set; }
     public required bool IsArchived { get; set; }
@@ -30,7 +32,7 @@ internal sealed class HabitFileData
             completions.Add(new HabitCompletion(completion.ID, completion.HabitID, completion.Date));
         }
         return Habit.Restore(ID, UserID, Name, Description, Frequency,
-            CreatedTime, UpdatedTime, IsArchived, completions);
+    CreatedTime, UpdatedTime, IsArchived, completions, ScheduledDays);
     }
 
     public static HabitFileData FromHabit(Habit habit) // Pārveido ieradumu par datiem, kurus var saglabāt JSON failā.
@@ -52,6 +54,7 @@ internal sealed class HabitFileData
             Name = habit.Name,
             Description = habit.Description,
             Frequency = habit.Frequency,
+            ScheduledDays = habit.ScheduledDays.ToArray(),
             CreatedTime = habit.CreatedTime,
             UpdatedTime = habit.UpdatedTime,
             IsArchived = habit.isArchived,
