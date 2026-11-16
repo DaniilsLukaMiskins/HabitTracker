@@ -1,6 +1,7 @@
 using HabitTrackerApplication;
 using HabitTrackerDomain;
 using HabitTrackerInfrastructure;
+using HabitTrackerInfrastructure.SqlServer;
 
 using HabitTrackerShared;
 
@@ -10,9 +11,8 @@ using HabitTrackerShared;
 const string currentUserId = "user-1";
 
 var builder = WebApplication.CreateBuilder(args);
-
-// Visi pieprasījumi izmanto vienu glabātuvi, lai dati saglabātos starp pieprasījumiem.
-builder.Services.AddSingleton<IHabitRepository, InMemoryHabitRepository>();
+// Reģistrē datubāzes kontekstu un SQL Server repozitoriju.
+builder.Services.AddHabitDatabase();
 builder.Services.AddScoped<HabitService>();
 
 var app = builder.Build();
