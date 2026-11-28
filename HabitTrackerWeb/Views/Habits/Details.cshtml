@@ -1,0 +1,108 @@
+﻿@model HabitTrackerShared.HabitData
+
+@{
+    ViewData["Title"] = "Ieraduma detaļas";
+
+    var weekdays = new (DayOfWeek Day, string Label)[]
+    {
+        (DayOfWeek.Monday, "Pirmdiena"),
+        (DayOfWeek.Tuesday, "Otrdiena"),
+        (DayOfWeek.Wednesday, "Trešdiena"),
+        (DayOfWeek.Thursday, "Ceturtdiena"),
+        (DayOfWeek.Friday, "Piektdiena"),
+        (DayOfWeek.Saturday, "Sestdiena"),
+        (DayOfWeek.Sunday, "Svētdiena")
+    };
+}
+
+@if (ViewData["ErrorMessage"] is string errorMessage)
+{
+    <h1>Ieraduma detaļas</h1>
+    <p class="alert alert-danger" role="alert">@errorMessage</p>
+}
+else
+{
+    DateOnly today = DateOnly.FromDateTime(DateTime.Today);
+    bool completedToday = Model.Completions.Any(completion => completion.Date == today);
+
+    <h1>@Model.Name</h1>
+
+    @if (TempData["CompletionError"] is string completionError)
+    {
+        <p class="alert alert-danger" role="alert">@completionError</p>
+    }
+
+    <dl>
+        <dt>Apraksts</dt>
+        <dd>@(string.IsNullOrWhiteSpace(Model.Description) ? "Nav norādīts." : Model.Description)</dd>
+
+        <dt>Atkārtošanās biežums</dt>
+        @if (Model.Frequency == "NedelasDienas" && Model.ScheduledDays is { Length: > 0 } days)
+        {
+            // Parāda saglabātās dienas secībā no pirmdienas līdz svētdienai.
+            var dayNames = weekdays
+                .Where(weekday => days.Contains(weekday.Day))
+                .Select(weekday => weekday.Label);
+
+            <dd>@string.Join(", ", dayNames)</dd>
+        }
+        else
+        {
+            <dd>@Model.Frequency</dd>
+        }
+
+        <dt>Statuss</dt>
+        <dd>@(Model.isArchived ? "Arhivēts" : "Aktīvs")</dd>
+    </dl>
+
+    @if (completedToday)
+    {
+        <p class="alert alert-success">Šodien izpildīts.</p>
+    }
+    else if (!Model.isArchived)
+    {
+        <form asp-controller="Habits"
+              asp-action="Complete"
+              asp-route-id="@Model.ID"
+              method="post"
+              class="mb-3">
+            <button type="submit" class="btn btn-primary">
+                Atzīmēt kā izpildītu šodien
+            </button>
+        </form>
+    }
+
+    @if (TempData["ArchiveError"] is string archiveError)
+    {
+        <p class="alert alert-danger" role="alert">@archiveError</p>
+    }
+
+    @if (!Model.isArchived)
+    {
+        <form asp-controller="Habits"
+              asp-action="Archive"
+              asp-route-id="@Model.ID"
+              method="post"
+              class="mb-3">
+            <button type="submit" class="btn btn-outline-secondary">Arhivēt</button>
+        </form>
+    }
+
+    <h2>Izpildes vēsture</h2>
+
+    @if (Model.Completions.Count == 0)
+    {
+        <p>Izpilde vēl nav atzīmēta.</p>
+    }
+    else
+    {
+        <ul>
+            @foreach (var completion in Model.Completions.OrderByDescending(item => item.Date))
+            {
+                <li>@completion.Date.ToString("dd.MM.yyyy")</li>
+            }
+        </ul>
+    }
+}
+
+<a asp-controller="Habits" asp-action="Index">Atpakaļ uz sarakstu</a>

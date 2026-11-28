@@ -1,0 +1,75 @@
+﻿@model HabitTrackerShared.CreateHabitData
+
+@{
+    ViewData["Title"] = "Labot ieradumu";
+    string? habitId = ViewData["HabitId"] as string;
+
+    var weekdays = new (DayOfWeek Day, string Label)[]
+    {
+        (DayOfWeek.Monday, "Pirmdiena"),
+        (DayOfWeek.Tuesday, "Otrdiena"),
+        (DayOfWeek.Wednesday, "Trešdiena"),
+        (DayOfWeek.Thursday, "Ceturtdiena"),
+        (DayOfWeek.Friday, "Piektdiena"),
+        (DayOfWeek.Saturday, "Sestdiena"),
+        (DayOfWeek.Sunday, "Svētdiena")
+    };
+}
+
+<h1>Labot ieradumu</h1>
+
+<form asp-controller="Habits"
+      asp-action="Edit"
+      asp-route-id="@habitId"
+      method="post">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <div class="mb-3">
+        <label asp-for="Name" class="form-label">Nosaukums</label>
+        <input asp-for="Name" class="form-control" maxlength="100" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Description" class="form-label">Apraksts</label>
+        <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Frequency" class="form-label">Atkārtošanās biežums</label>
+        <select asp-for="Frequency" class="form-select">
+            <option value="Diena">Katru dienu</option>
+            <option value="Nedela">Katru nedēļu</option>
+            <option value="Menesis">Katru mēnesi</option>
+            <option value="Gads">Katru gadu</option>
+            <option value="DarbaDienas">Darba dienās</option>
+            <option value="Brivdienas">Brīvdienās</option>
+            <option value="NedelasDienas">Izvēlētās nedēļas dienās</option>
+        </select>
+        <span asp-validation-for="Frequency" class="text-danger"></span>
+    </div>
+
+    <fieldset class="mb-3">
+        <legend class="fs-6">
+            Atzīmējiet dienas tikai tad, ja izvēlējāties “Izvēlētās nedēļas dienās”.
+        </legend>
+
+        @* Atzīmē dienas, kas jau ir izvēlētas šim ieradumam. *@
+        @foreach (var weekday in weekdays)
+        {
+            <label class="form-check">
+                <input class="form-check-input"
+                       type="checkbox"
+                       name="ScheduledDays"
+                       value="@weekday.Day"
+                       checked="@(Model.ScheduledDays?.Contains(weekday.Day) == true)" />
+                <span class="form-check-label">@weekday.Label</span>
+            </label>
+        }
+
+        <span asp-validation-for="ScheduledDays" class="text-danger"></span>
+    </fieldset>
+
+    <button type="submit" class="btn btn-primary">Saglabāt</button>
+    <a asp-controller="Habits" asp-action="Index" class="btn btn-secondary">Atcelt</a>
+</form>

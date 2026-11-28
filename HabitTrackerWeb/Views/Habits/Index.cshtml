@@ -1,0 +1,87 @@
+﻿@model List<HabitTrackerShared.HabitData>
+
+@{
+    ViewData["Title"] = "Ieradumu saraksts";
+    DateOnly today = DateOnly.FromDateTime(DateTime.Today);
+}
+
+<h1>Ieradumu saraksts</h1>
+
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <a asp-controller="Habits" asp-action="Create" class="btn btn-primary">
+        Pievienot ieradumu
+    </a>
+
+    <form id="reload-habits" asp-controller="Habits" asp-action="Index" method="get">
+        <button type="submit" class="btn btn-outline-secondary">Atjaunot</button>
+    </form>
+
+    <span id="habits-loading-status" role="status"></span>
+</div>
+
+@if (ViewData["ErrorMessage"] is string errorMessage)
+{
+    <p class="alert alert-danger" role="alert">@errorMessage</p>
+}
+else if (Model.Count == 0)
+{
+    <p>Ieradumu nav.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th scope="col">Nosaukums</th>
+                <th scope="col">Statuss</th>
+                <th scope="col">Šodien</th>
+                <th scope="col">Darbības</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var habit in Model)
+            {
+                // Pārbauda, vai izpildes vēsturē ir ieraksts ar šodienas datumu.
+                bool completedToday = habit.Completions.Any(completion => completion.Date == today);
+
+                <tr>
+                    <td>
+                        <a asp-controller="Habits" asp-action="Details" asp-route-id="@habit.ID">
+                            @habit.Name
+                        </a>
+                    </td>
+                    <td>@(habit.isArchived ? "Arhivēts" : "Aktīvs")</td>
+                    <td>@(completedToday ? "Izpildīts" : "Nav izpildīts")</td>
+                    <td>
+                        @if (!habit.isArchived)
+                        {
+                            <a asp-controller="Habits" asp-action="Edit" asp-route-id="@habit.ID">
+                                Labot
+                            </a>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@section Scripts {
+    <script>
+        const reloadForm = document.getElementById("reload-habits");
+        const loadingStatus = document.getElementById("habits-loading-status");
+
+        if (reloadForm instanceof HTMLFormElement &&
+            loadingStatus instanceof HTMLElement) {
+            // Parāda paziņojumu, kamēr kontrolieris ielādē sarakstu no API.
+            reloadForm.addEventListener("submit", () => {
+                loadingStatus.textContent = "Ielādē ieradumus…";
+            });
+
+            // Notīra paziņojumu, ja lietotājs atgriežas ar pārlūka pogu.
+            window.addEventListener("pageshow", () => {
+                loadingStatus.textContent = "";
+            });
+        }
+    </script>
+}
