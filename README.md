@@ -44,3 +44,19 @@ Ieradumu saraksts ir pieejams adresē \[http://localhost:5210/api/habits](http:/
 
 `HabitTrackerWeb` ir tīmekļa lietotnes sagatave.
 
+
+
+## 5. mājas darbs — tīmekļa lietotne
+
+Izveidojiet datubāzi un palaidiet `HabitTrackerApi`, kā aprakstīts iepriekš. Atstājiet API ieslēgtu. Otrā PowerShell logā no mapes, kurā atrodas `HabitTracker.sln`, palaidiet tīmekļa lietotni:
+
+```powershell
+dotnet run --project .\HabitTrackerWeb\HabitTrackerWeb.csproj
+```
+
+Pārlūkā atveriet adresi, kas norādīta rindā `Now listening on:`, un augšējā izvēlnē nospiediet **Ieradumi**.
+
+Tīmekļa lietotnē var pievienot, apskatīt, labot un arhivēt ieradumus, kā arī atzīmēt to izpildi. Kolonnā **Šodien** var redzēt, kuri ieradumi šodien ir izpildīti.
+
+Tīmekļa un mobilā lietotne izmanto vienu API. Lai to pārbaudītu, pievienojiet ieradumu tīmekļa lietotnē un atjaunojiet sarakstu mobilajā lietotnē. Pēc tam pievienojiet ieradumu mobilajā lietotnē un tīmekļa lietotnē nospiediet **Atjaunot**.
+
