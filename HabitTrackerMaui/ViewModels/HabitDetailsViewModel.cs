@@ -11,7 +11,8 @@ namespace HabitTrackerMaui.ViewModels;
 // Koda izstrādē tika izmantots ChatGPT.
 public partial class HabitDetailsViewModel : BaseViewModel, IQueryAttributable
 {
-    private readonly HabitApiClient _apiClient;
+
+    private readonly HabitSyncService _syncService;
     private string _habitID = string.Empty;
 
     [ObservableProperty]
@@ -37,11 +38,11 @@ public partial class HabitDetailsViewModel : BaseViewModel, IQueryAttributable
 
     public ObservableCollection<string> History { get; } = new();
 
-    public HabitDetailsViewModel(IHabitRepository repository, HabitApiClient apiClient)
+    public HabitDetailsViewModel(IHabitRepository repository,  HabitSyncService syncService)
         : base(repository)
     {
-        _apiClient = apiClient;
         SelectedDate = DateTime.Today;
+        _syncService = syncService;
     }
 
     // Saņem atvērtā ieraduma ID no saraksta ekrāna.
@@ -56,7 +57,7 @@ public partial class HabitDetailsViewModel : BaseViewModel, IQueryAttributable
 
     public override Task RefreshAsync() => LoadAsync();
 
-    // Ielādē izvēlēto ieradumu un tā izpildes vēsturi no API.
+    // Ielādē ieradumu un tā izpildes vēsturi no ierīces.
     [RelayCommand]
     private async Task LoadAsync()
     {
@@ -65,7 +66,7 @@ public partial class HabitDetailsViewModel : BaseViewModel, IQueryAttributable
 
         try
         {
-            HabitData data = await _apiClient.GetHabitAsync(_habitID);
+            HabitData data = await _syncService.GetHabitAsync(_habitID);
             DisplayApiHabit(data);
         }
         catch (Exception exception)
@@ -80,7 +81,7 @@ public partial class HabitDetailsViewModel : BaseViewModel, IQueryAttributable
         }
     }
 
-    // Pārveido API atbildi par objektu, ko izmanto detaļu ekrāns.
+    // Pārveido HabitData par domēna objektu un atjauno detaļu ekrānu.
     private void DisplayApiHabit(HabitData data)
     {
         if (!Enum.TryParse<HabitFrequency>(data.Frequency, out var frequency))
@@ -143,7 +144,7 @@ public partial class HabitDetailsViewModel : BaseViewModel, IQueryAttributable
             SelectedDateStatus = "Šajā datumā vēl nav izpildīts.";
     }
 
-    // Saglabā izpildi serverī un atjauno ekrānu no API atbildes.
+    // Saglabā izpildi ierīcē un atjauno detaļu ekrānu.
     [RelayCommand]
     private async Task MarkCompletedAsync()
     {
@@ -155,7 +156,7 @@ public partial class HabitDetailsViewModel : BaseViewModel, IQueryAttributable
             if (SelectedDate is not DateTime selectedDate)
                 throw new ArgumentException("Izvēlieties izpildes datumu.");
 
-            HabitData data = await _apiClient.MarkCompletedAsync(
+            HabitData data = await _syncService.MarkCompletedAsync(
                 _habitID, DateOnly.FromDateTime(selectedDate));
 
             DisplayApiHabit(data);
@@ -209,8 +210,8 @@ public partial class HabitDetailsViewModel : BaseViewModel, IQueryAttributable
 
             if (!confirmed) return;
 
-            // Arhivē ieradumu caur API un attēlo servera atbildi.
-            HabitData data = await _apiClient.ArchiveAsync(_habitID);
+            // Arhivē ieradumu ierīcē un sagatavo darbību nosūtīšanai.
+            HabitData data = await _syncService.ArchiveAsync(_habitID);
             DisplayApiHabit(data);
             SuccessMessage = "Ieradums arhivēts.";
 

@@ -20,6 +20,18 @@ namespace HabitTrackerMaui
             _dateTimer.Tick += OnDateTimerTick;
         }
 
+        // Atver to ieradumu, kura poga tika nospiesta.
+        private void OnOpenHabitClicked(object? sender, EventArgs e)
+        {
+            if (sender is Button button &&
+                button.BindingContext is HabitListItem item &&
+                BindingContext is HabitsViewModel viewModel &&
+                viewModel.OpenDetailsCommand.CanExecute(item))
+            {
+                viewModel.OpenDetailsCommand.Execute(item);
+            }
+        }
+
         // Atjauno sarakstu, atverot lapu.
         protected override async void OnAppearing()
         {

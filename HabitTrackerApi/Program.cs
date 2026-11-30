@@ -86,6 +86,11 @@ app.MapPut("/api/habits/{id}",
         {
             return Results.Problem(detail: exception.Message, statusCode: 409);
         }
+        // Atgriež 409, ja ID jau pieder cita lietotāja ieradumam.
+        catch (HabitStorageException exception)
+        {
+            return Results.Problem(detail: exception.Message, statusCode: 409);
+        }
     });
 
 app.Run();

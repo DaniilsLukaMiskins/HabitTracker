@@ -15,7 +15,9 @@
                TextColor="{AppThemeBinding Light=#B42318, Dark=#FFB4AB}" />
         <Grid Grid.Row="2" ColumnDefinitions="*,*" ColumnSpacing="12" IsEnabled="{Binding IsNotBusy}">
             <Button Text="Jauns ieradums" Command="{Binding CreateCommand}" IsEnabled="{Binding IsLoaded}" />
-            <Button Grid.Column="1" Text="Atjaunot" Command="{Binding LoadCommand}" />
+            <Button Grid.Column="1"
+                    Text="Sinhronizēt"
+                    Command="{Binding SyncCommand}" />      
         </Grid>
         <!-- Pārslēdz sarakstu uz arhivētajiem ieradumiem. -->
         <HorizontalStackLayout Grid.Row="3" Spacing="10" IsEnabled="{Binding IsNotBusy}">
@@ -25,7 +27,12 @@
 
         <ActivityIndicator Grid.Row="4"
                    IsRunning="{Binding IsBusy}"
-                   IsVisible="{Binding IsBusy}" />
+                   IsVisible="{Binding IsBusy}" 
+                   WidthRequest="36"
+                   HeightRequest="36"
+                   HorizontalOptions="Center"
+                   VerticalOptions="Center"
+                   ZIndex="1"/>
 
         <CollectionView Grid.Row="5" ItemsSource="{Binding Habits}" SelectionMode="None"
                 IsEnabled="{Binding IsNotBusy}" EmptyView="{Binding EmptyMessage}">
@@ -37,8 +44,7 @@
                             <Label Text="{Binding Name}" FontSize="20" FontAttributes="Bold" />
                             <Label Text="{Binding FrequencyText}" />
                             <Label Text="{Binding TodayStatus}" FontAttributes="Bold" />
-                            <Button Text="Atvērt ieradumu" CommandParameter="{Binding .}"
-                                    Command="{Binding OpenDetailsCommand, Source={RelativeSource AncestorType={x:Type vm:HabitsViewModel}}, x:DataType=vm:HabitsViewModel}" />
+                            <Button Text="Atvērt ieradumu" Clicked="OnOpenHabitClicked" />
                         </VerticalStackLayout>
                     </Border>
                 </DataTemplate>

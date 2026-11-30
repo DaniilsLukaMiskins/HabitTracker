@@ -9,7 +9,9 @@ namespace HabitTrackerMaui.ViewModels;
 // Koda izstrādē tika izmantots ChatGPT.
 public partial class HabitEditViewModel : BaseViewModel, IQueryAttributable
 {
-    private readonly HabitApiClient _apiClient;
+    
+
+    private readonly HabitSyncService _syncService;
     private string? _habitID;
     private bool _formLoaded;
 
@@ -45,10 +47,10 @@ public partial class HabitEditViewModel : BaseViewModel, IQueryAttributable
 
     public bool ShowWeekdays => SelectedFrequency?.Value == HabitFrequency.NedelasDienas;
 
-    public HabitEditViewModel(IHabitRepository repository, HabitApiClient apiClient)
-        : base(repository)
+    public HabitEditViewModel(IHabitRepository repository, HabitSyncService syncService)
+    : base(repository)
     {
-        _apiClient = apiClient;
+        _syncService = syncService;
         Title = "Jauns ieradums";
 
         // Sagatavo atkārtošanās biežuma izvēles.
@@ -81,7 +83,7 @@ public partial class HabitEditViewModel : BaseViewModel, IQueryAttributable
         {
             if (_habitID != null)
             {
-                HabitData habit = await _apiClient.GetHabitAsync(_habitID);
+                HabitData habit = await _syncService.GetHabitAsync(_habitID);
 
                 if (habit.isArchived)
                     throw new InvalidOperationException("Arhivētu ieradumu nevar rediģēt.");
@@ -144,7 +146,8 @@ public partial class HabitEditViewModel : BaseViewModel, IQueryAttributable
 
             if (_habitID is null)
             {
-                savedHabit = await _apiClient.CreateAsync(new CreateHabitData
+                // Jaunu ieradumu un nosūtāmo darbību saglabā ierīcē.
+                savedHabit = await _syncService.CreateAsync(new CreateHabitData
                 {
                     Name = Name,
                     Description = Description,
@@ -154,7 +157,7 @@ public partial class HabitEditViewModel : BaseViewModel, IQueryAttributable
             }
             else
             {
-                savedHabit = await _apiClient.UpdateAsync(_habitID, new UpdateHabitData
+                savedHabit = await _syncService.UpdateAsync(_habitID, new UpdateHabitData
                 {
                     Name = Name,
                     Description = Description,

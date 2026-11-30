@@ -39,17 +39,44 @@ public partial class HabitsViewModel : BaseViewModel
 
     public DateOnly LoadedDate { get; private set; }
 
-    private readonly HabitApiClient _apiClient;
+    private readonly HabitSyncService _syncService;
 
-    public HabitsViewModel(IHabitRepository repository, HabitApiClient apiClient)
+    public HabitsViewModel(IHabitRepository repository, HabitSyncService syncService)
         : base(repository)
     {
-        _apiClient = apiClient;
+        _syncService = syncService;
         EmptyMessage = "Ielādē ieradumus…";
         TodayText = string.Empty;
     }
 
     public override Task RefreshAsync() => LoadAsync();
+
+
+    // Sinhronizē datus un pēc tam pārlasa ieradumu sarakstu.
+    [RelayCommand]
+    private async Task SyncAsync()
+    {
+        if (!BeginOperation())
+        {
+            return;
+        }
+
+        try
+        {
+            await _syncService.SyncAsync();
+        }
+        catch (Exception exception)
+        {
+            ShowError(exception);
+            return;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+
+        await LoadAsync();
+    }
 
     // Ielādē pašreizējā lietotāja aktīvos ieradumus.
     [RelayCommand]
@@ -60,7 +87,8 @@ public partial class HabitsViewModel : BaseViewModel
 
         try
         {
-            _allHabits = await _apiClient.GetHabitsAsync();
+            // Sarakstu ielādē no ierīcē saglabātā faila.
+            _allHabits = await _syncService.GetHabitsAsync();
             LoadedDate = DateOnly.FromDateTime(DateTime.Today);
             TodayText = $"Šodien: {LoadedDate:dd.MM.yyyy}";
 

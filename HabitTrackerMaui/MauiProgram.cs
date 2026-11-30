@@ -32,6 +32,12 @@ namespace HabitTrackerMaui
             string filePath = Path.Combine(FileSystem.AppDataDirectory, "habits.json"); // Ceļš līdz ieradumu JSON failam lietotnes datu mapē.
             builder.Services.AddSingleton<IHabitRepository>(new JsonHabitRepository(filePath)); // Reģistrē vienu kopīgu JSON glabātuvi darbam ar ieradumiem.
 
+            // Ieradumus un nosūtāmās izmaiņas glabā lietotnes datu mapē.
+            builder.Services.AddSingleton(new LocalHabitStore(
+                Path.Combine(FileSystem.AppDataDirectory, "habit-sync.json")));
+
+            builder.Services.AddSingleton<HabitSyncService>();
+
             // Android emulators izmanto 10.0.2.2, lai sasniegtu izstrādes datoru.
             string apiAddress = DeviceInfo.Platform == DevicePlatform.Android
                 ? "http://10.0.2.2:5210/"

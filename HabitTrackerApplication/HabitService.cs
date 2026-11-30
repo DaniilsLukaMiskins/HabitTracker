@@ -91,17 +91,48 @@ public sealed class HabitService
         }
     }
 
-    // Izveido un saglabā ieradumu pašreizējam lietotājam.
+    // Izveido ieradumu ar klienta norādīto ID vai ģenerē ID serverī.
+    // Koda izstrādē tika izmantots ChatGPT.
     public async Task<HabitData> CreateAsync(string userId, CreateHabitData data)
     {
         HabitFrequency frequency = ParseFrequency(data.Frequency);
-        var habit = new Habit(RandomNumberGenerator.GetHexString(32),
-            userId, data.Name, data.Description, frequency,
-            scheduledDays: data.ScheduledDays);
+        string id = data.ClientGeneratedId ?? RandomNumberGenerator.GetHexString(32);
+
+        // Klienta ID jāsastāv no 32 heksadecimālām rakstzīmēm.
+        if (data.ClientGeneratedId is not null)
+        {
+            if (id.Length != 32 || !id.All(Uri.IsHexDigit))
+            {
+                throw new ArgumentException("Klienta ieraduma ID nav derīgs.");
+            }
+
+            id = id.ToUpperInvariant();
+        }
 
         await WriteLock.WaitAsync();
         try
         {
+            // Atkārtots izveides pieprasījums atgriež jau saglabāto ieradumu.
+            if (data.ClientGeneratedId is not null)
+            {
+                var habits = await _repository.GetAllAsync();
+                Habit? existing = habits.Find(item =>
+                    string.Equals(item.ID, id, StringComparison.OrdinalIgnoreCase));
+
+                if (existing is not null)
+                {
+                    if (existing.UserID != userId)
+                    {
+                        throw new HabitStorageException("Ieraduma ID jau tiek izmantots.");
+                    }
+
+                    return ToData(existing);
+                }
+            }
+
+            var habit = new Habit(id, userId, data.Name, data.Description, frequency,
+                scheduledDays: data.ScheduledDays);
+
             await _repository.SaveAsync(habit);
             return ToData(habit);
         }
